@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Tienda</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f6f5f3;color:#151515}
+header{padding:18px;text-align:center;background:linear-gradient(90deg,#cfe8c8,#cbdcf5);font-weight:700}
+h2{text-align:center;margin:40px 16px 10px;font-size:14px;letter-spacing:2px}
+.barra{display:flex;justify-content:safe center;overflow-x:auto;padding:30px 50px 20px;position:relative}
+.colgada{flex:0 0 40px;min-width:0;padding:0;height:220px;background:none;border:0;cursor:pointer;display:flex;justify-content:center;transition:flex-basis .35s;border-top:3px solid #aaa}
+.colgada svg{width:170px;flex:none;height:210px;transform:perspective(600px) rotateY(68deg);transition:transform .35s}
+.colgada:hover,.colgada:focus-visible{flex-basis:160px}
+.colgada:hover svg,.colgada:focus-visible svg{transform:none}
+#detalle{position:fixed;inset:0;background:#f6f5f3;display:none;overflow:auto;padding:56px 16px 24px}
+#detalle.abierto{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:30px}
+#escena{width:min(360px,90vw);height:440px;perspective:1100px;cursor:grab;touch-action:pan-y}
+#prenda3d{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.cara{position:absolute;inset:0;backface-visibility:hidden}
+.cara svg,.cara img{width:100%;height:100%;object-fit:contain}
+.atras{transform:rotateY(180deg)}
+.info{width:260px}
+.tallas{display:flex;gap:8px;margin:16px 0}
+.tallas button{width:40px;height:40px;border-radius:50%;border:1px solid #bbb;background:#fff;color:#151515;cursor:pointer}
+.tallas button.activa{background:#151515;color:#fff}
+.comprar{width:100%;padding:14px;border:0;border-radius:30px;background:#151515;color:#fff;cursor:pointer}
+#cerrar{position:absolute;top:14px;right:18px;font-size:30px;border:0;background:none;cursor:pointer}
+</style>
+</head>
+<body>
+<header>MI MARCA · Carrito (<span id="cuenta">0</span>)</header>
+<h2>NUEVA COLECCIÓN</h2>
+<div class="barra" id="barra"></div>
+<p style="text-align:center;font-size:13px">Toca una prenda para verla</p>
+
+<div id="detalle">
+  <button id="cerrar" aria-label="Cerrar">×</button>
+  <div id="escena"><div id="prenda3d">
+    <div class="cara" id="frente"></div>
+    <div class="cara atras" id="atras"></div>
+  </div></div>
+  <div class="info">
+    <h1 id="nombre"></h1><p id="precio"></p>
+    <div class="tallas"><button>S</button><button class="activa">M</button><button>L</button><button>XL</button></div>
+    <button class="comprar">Añadir al carrito</button>
+    <p style="margin-top:12px;font-size:13px">Arrastra la prenda para girarla</p>
+  </div>
+</div>
+
+<script>
+// EDITA AQUÍ TUS PRODUCTOS.
+// Para usar tus fotos (PNG sin fondo) añade: frente:"foto1.png", atras:"foto2.png"
+const productos = [
+  {nombre:"Camiseta Negra", precio:"$25", color:"#1c1c1e"},
+  {nombre:"Camiseta Verde", precio:"$25", color:"#1f5c43"},
+  {nombre:"Camiseta Azul",  precio:"$27", color:"#25324f"},
+  {nombre:"Camiseta Gris",  precio:"$22", color:"#9a9a9e"},
+  {nombre:"Camiseta Crema", precio:"$24", color:"#d8ccb4"},
+  {nombre:"Camiseta Roja",  precio:"$26", color:"#8e2430"},
+  {nombre:"Camiseta Café",  precio:"$26", color:"#6b4a35"}
+];
+
+const dibujo = (color, atras) => `<svg viewBox="0 0 200 250">
+  <path d="M100 30V18q0-12 10-8" fill="none" stroke="#888" stroke-width="3"/>
+  <path d="M52 55L100 30l48 25" fill="none" stroke="#a5673f" stroke-width="6"/>
+  <path d="M72 46Q100 ${atras?56:76} 128 46L170 62L192 112L160 126L150 108V232Q100 242 50 232V108L40 126L8 112L30 62Z" fill="${color}"/>
+  ${atras?"":'<text x="100" y="118" text-anchor="middle" fill="#fff" font-family="Georgia" font-size="22">MARCA</text>'}
+</svg>`;
+
+const cara = (p, lado) => p[lado] ? `<img src="${p[lado]}" alt="${p.nombre}">` : dibujo(p.color, lado==="atras");
+const $ = id => document.getElementById(id);
+let giro = 0, inicio = null, carrito = 0;
+const girar = () => $("prenda3d").style.transform = `rotateY(${giro}deg)`;
+
+productos.forEach(p => {
+  const b = document.createElement("button");
+  b.className = "colgada";
+  b.setAttribute("aria-label", p.nombre);
+  b.innerHTML = cara(p, "frente");
+  b.onclick = () => {
+    $("frente").innerHTML = cara(p, "frente");
+    $("atras").innerHTML = cara(p, "atras");
+    $("nombre").textContent = p.nombre;
+    $("precio").textContent = p.precio;
+    giro = 0; girar();
+    $("detalle").classList.add("abierto");
+  };
+  $("barra").appendChild(b);
+});
+
+const escena = $("escena");
+escena.onpointerdown = e => { inicio = e.clientX; escena.setPointerCapture(e.pointerId); };
+escena.onpointermove = e => { if (inicio === null) return; giro += (e.clientX - inicio) * .8; inicio = e.clientX; girar(); };
+escena.onpointerup = escena.onpointercancel = () => inicio = null;
+escena.ondragstart = e => e.preventDefault();
+
+$("cerrar").onclick = () => $("detalle").classList.remove("abierto");
+document.querySelectorAll(".tallas button").forEach(b => b.onclick = () => {
+  document.querySelector(".activa").classList.remove("activa");
+  b.classList.add("activa");
+});
+document.querySelector(".comprar").onclick = () => $("cuenta").textContent = ++carrito;
+</script>
+</body>
+</html>
