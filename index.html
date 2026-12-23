@@ -39,7 +39,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div class="stats">
    <div class="stat"><small>PUNTOS</small><b id="score">0</b></div>
    <div class="stat"><small>RÉCORD</small><b id="best">0</b></div>
-   <div class="stat"><small>TIEMPO</small><b id="time">60</b></div>
+   <div class="stat"><small>ÚLTIMA</small><b id="last">0</b></div>
   </div>
  </div>
  <div id="bottom"><span id="lives">♥ ♥ ♥</span><span>DESLIZA PARA CORTAR</span><button id="pause">Ⅱ</button></div>
@@ -64,16 +64,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div class="instructions">¡Los robots salen disparados y caen por la arena!<br>Desliza el dedo sobre ellos para cortarlos.<br><b style="color:#ff6a9f">¡No cortes las bombas!</b></div>
   <button class="primary" id="play">JUGAR</button>
-  <div class="note">60 SEGUNDOS · 3 VIDAS · SIN INTERNET</div>
+  <div class="note">PARTIDA INFINITA · 3 VIDAS · SIN INTERNET</div>
  </div>
 </div>
 <div class="overlay hidden" id="end">
  <div class="panel">
-  <div class="logo" style="font-size:38px">PARTIDA <em>TERMINADA</em></div>
+  <div class="logo" style="font-size:38px">FIN DE <em>PARTIDA</em></div>
   <div class="subtitle">RESULTADO DE LA ARENA</div>
   <div style="font-size:13px;color:#9db7cc">PUNTUACIÓN</div>
   <div id="finalScore" style="font-size:56px;font-weight:1000;color:#52f4ff;text-shadow:0 0 22px #52f4ff66">0</div>
-  <div id="recordMsg" style="color:#ffd166;font-weight:900;min-height:24px"></div>
+  <div id="recordMsg" style="color:#ffd166;font-weight:900;min-height:24px"></div><div style="display:flex;justify-content:space-around;margin:12px 0 18px;color:#9db7cc;font-size:11px"><span>RÉCORD TOTAL<br><b id="endBest" style="color:#52f4ff;font-size:20px">0</b></span><span>ÚLTIMA PARTIDA<br><b id="endLast" style="color:#ff8fbd;font-size:20px">0</b></span></div>
   <button class="primary" id="again">JUGAR OTRA VEZ</button>
  </div>
 </div>
@@ -84,16 +84,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,D=1,objects=[],particles=[],trail=[],score=0,lives=3,timeLeft=60,last=0,spawn=0,playing=false,paused=false,combo=0,comboTimer=0,best=0;
-try{best=Number(localStorage.getItem('robotslice-best')||0)}catch(e){}
-$('best').textContent=best;
+let W=0,H=0,D=1,objects=[],particles=[],trail=[],score=0,lives=3,last=0,spawn=0,playing=false,paused=false,combo=0,comboTimer=0,best=0,lastScore=0;
+try{best=Number(localStorage.getItem('robotslice-best')||0);lastScore=Number(localStorage.getItem('robotslice-last')||0)}catch(e){}
+$('best').textContent=best;$('last').textContent=lastScore;
 const colors=['#4deaff','#ff5b9d','#ffd166','#9b83ff','#6dffb1'];
 function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
 function rand(a,b){return a+Math.random()*(b-a)}
 function robot(x,y,vx,vy){return {type:'robot',x,y,vx,vy,r:rand(27,35),rot:rand(-.35,.35),spin:rand(-2.1,2.1),color:colors[Math.floor(Math.random()*colors.length)],eye:Math.random()<.5?'#ff4f9a':'#52f4ff',age:0}}
 function bomb(x,y,vx,vy){return {type:'bomb',x,y,vx,vy,r:25,rot:0,spin:rand(-2,2),age:0}}
-function launch(){const count=Math.random()<.22?3:Math.random()<.55?2:1;for(let i=0;i<count;i++){const x=rand(W*.17,W*.83),y=H+45+rand(0,45),vx=rand(-2.5,2.5),vy=rand(-rand(12,16),-10);objects.push(Math.random()<.16?bomb(x,y,vx,vy):robot(x,y,vx,vy))}}
+function launch(){const difficulty=Math.min(score/450,1);const count=Math.random()<(.22+difficulty*.28)?3:Math.random()<(.55+difficulty*.2)?2:1;const bombChance=.12+difficulty*.25;for(let i=0;i<count;i++){const x=rand(W*.17,W*.83),y=H+45+rand(0,45),vx=rand(-2.5,2.5),vy=rand(-rand(12,16),-10);objects.push(Math.random()<bombChance?bomb(x,y,vx,vy):robot(x,y,vx,vy))}}
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
 function drawRobot(o){
  const r=o.r;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
@@ -125,17 +125,17 @@ function background(){ctx.fillStyle='#080d1b';ctx.fillRect(0,0,W,H);const g=ctx.
  ctx.strokeStyle='#37d9f222';ctx.lineWidth=1;for(let y=H*.78;y<H;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
 function drawTrail(){if(trail.length<2)return;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i],alpha=i/trail.length;ctx.globalAlpha=alpha;ctx.strokeStyle='#b9fbff';ctx.shadowColor='#42edff';ctx.shadowBlur=22;ctx.lineWidth=2+alpha*8;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.restore()}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000||0,.035);last=now;background();
- if(playing&&!paused){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;finish()}spawn-=dt;if(spawn<=0){launch();spawn=rand(.52,.92)*Math.max(.48,1-score/1200)}if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0}
+ if(playing&&!paused){spawn-=dt;if(spawn<=0){launch();const difficulty=Math.min(score/700,1);spawn=rand(.58,.95)*(1-difficulty*.38)}if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0}
  for(let i=objects.length-1;i>=0;i--){const o=objects[i];o.age+=dt;o.vy+=17*dt;o.x+=o.vx*60*dt;o.y+=o.vy*60*dt;o.rot+=o.spin*dt;if(o.y>H+100||o.x<-100||o.x>W+100){if(o.type==='robot'&&!o.hit){lives--; $('lives').textContent='♥ '.repeat(lives).trim()||'—';if(lives<=0)finish()}objects.splice(i,1)}}
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.vy+=10*dt;p.x+=p.vx*60*dt;p.y+=p.vy*60*dt;p.rot+=dt*5;if(p.life<=0)particles.splice(i,1)}
- $('time').textContent=Math.ceil(timeLeft)}
+ }
  for(const o of objects){if(o.type==='robot')drawRobot(o);else drawBomb(o)}
  for(const p of particles){ctx.save();ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.color;if(p.shape){ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.65)}else{ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill()}ctx.restore()}
  drawTrail();const nowMs=performance.now();trail=trail.filter(p=>nowMs-p.t<130);
 }
 requestAnimationFrame(frame);
-function start(){objects=[];particles=[];trail=[];score=0;lives=3;timeLeft=60;spawn=.4;combo=0;playing=true;paused=false;$('score').textContent='0';$('time').textContent='60';$('lives').textContent='♥ ♥ ♥';$('start').classList.add('hidden');$('end').classList.add('hidden');$('paused').classList.add('hidden')}
-function finish(){if(!playing)return;playing=false;paused=false;down=false;$('finalScore').textContent=score;let msg='';if(score>best){best=score;msg='✦ ¡NUEVO RÉCORD! ✦';try{localStorage.setItem('robotslice-best',String(best))}catch(e){}$('best').textContent=best}$('recordMsg').textContent=msg;$('end').classList.remove('hidden')}
+function start(){objects=[];particles=[];trail=[];score=0;lives=3;spawn=.4;combo=0;playing=true;paused=false;$('score').textContent='0';$('lives').textContent='♥ ♥ ♥';$('start').classList.add('hidden');$('end').classList.add('hidden');$('paused').classList.add('hidden')}
+function finish(){if(!playing)return;playing=false;paused=false;down=false;lastScore=score;try{localStorage.setItem('robotslice-last',String(lastScore))}catch(e){}$('last').textContent=lastScore;$('finalScore').textContent=score;let msg='';if(score>best){best=score;msg='✦ ¡NUEVO RÉCORD TOTAL! ✦';try{localStorage.setItem('robotslice-best',String(best))}catch(e){}$('best').textContent=best}$('endBest').textContent=best;$('endLast').textContent=lastScore;$('recordMsg').textContent=msg;$('end').classList.remove('hidden')}
 $('play').onclick=start;$('again').onclick=start;
 $('pause').onclick=()=>{if(!playing)return;paused=true;down=false;$('paused').classList.remove('hidden')};
 $('resume').onclick=()=>{paused=false;$('paused').classList.add('hidden')};
