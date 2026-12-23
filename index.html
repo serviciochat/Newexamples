@@ -60,9 +60,14 @@ function refresh(){ $('countItems').textContent=items.length;$('countCats').text
 function renderFilters(){const cats=['Todas',...new Set(items.map(x=>x.category))];$('filters').innerHTML=cats.map(c=>'<button class="chip '+(activeCategory===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('');$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderFilters();renderItems();});$('categoryOptions').innerHTML=[...new Set(items.map(x=>x.category))].map(c=>'<option value="'+esc(c)+'">').join('');}
 function renderItems(){const list=items.filter(x=>activeCategory==='Todas'||x.category===activeCategory);$('clothesGrid').innerHTML=list.length?list.map(x=>'<article class="item"><div class="photo"><img src="'+imgURL(x.photo)+'" alt="'+esc(x.name)+'"></div><div class="item-info"><strong>'+esc(x.name)+'</strong><small>'+esc(x.category)+(x.color?' · '+esc(x.color):'')+'</small><div class="item-actions"><button class="mini" data-delete="'+x.id+'">Eliminar</button></div></div></article>').join(''):'<div class="empty-state" style="grid-column:1/-1"><div style="font-size:35px">♧</div><b>Tu armario empieza aquí</b>Añade tu primera prenda y aparecerá en esta colección.</div>';$('clothesGrid').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(confirm('¿Eliminar esta prenda del armario?')){await remove(STORE,b.dataset.delete);items=await all(STORE);outfits=await all(OUTFITS);refresh();toast('Prenda eliminada');}});}
 function renderSelects(){renderPickers();updatePreview();}
+function matchesRole(item,role){
+  const text=(item.category+' '+item.name).toLocaleLowerCase();
+  const words={top:['franela','franelas','camisa','camisas','blusa','blusas','polo','polos','sueter','sweater','chaqueta','jacket'],bottom:['pantalon','pantalones','jean','jeans','short','shorts','falda','faldas'],shoes:['zapato','zapatos','zapatilla','zapatillas','tenis','sneaker','botas','bota','sandalia','sandalias']};
+  return item.role===role || words[role].some(word=>text.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').includes(word));
+}
 function renderPickers(){
   [['top','topPicker'],['bottom','bottomPicker'],['shoes','shoesPicker']].forEach(([role,target])=>{
-    const list=items.filter(x=>x.role===role);
+    const list=items.filter(x=>matchesRole(x,role));
     const el=$(target);
     el.innerHTML=list.length?list.map(x=>'<button type="button" class="pick-card '+(chosen[role]===x.id?'selected':'')+'" data-pick-role="'+role+'" data-pick-id="'+x.id+'"><img src="'+imgURL(x.photo)+'" alt="'+esc(x.name)+'"><span>'+esc(x.name)+'</span><span class="tick">✓ Seleccionado</span></button>').join(''):'<div class="picker-empty">Todavía no tienes prendas en esta sección.<br>Ve a Mi ropa y añade una prenda con este tipo.</div>';
     el.querySelectorAll('[data-pick-id]').forEach(btn=>btn.onclick=()=>{chosen[role]=btn.dataset.pickId;renderPickers();updatePreview();});
