@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101913"><title>Dinosaur World — Prehistoric Explorer</title>
+<style>
+:root{--gold:#e6b86a;--ink:#101913;--panel:rgba(13,22,17,.82);--line:rgba(235,220,180,.18)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101913;color:#f4f0e6;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button{font:inherit;color:inherit;cursor:pointer}#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(6,13,9,.78),transparent 54%),linear-gradient(0deg,rgba(5,11,8,.7),transparent 35%,rgba(5,11,8,.3))}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:17px 22px;z-index:5;background:linear-gradient(180deg,rgba(4,10,7,.72),transparent)}
+.brand{display:flex;align-items:center;gap:11px}.mark{width:38px;height:38px;border:1px solid #b99052;border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:20px}.brand b{letter-spacing:2.8px;font-size:13px}.brand small{display:block;color:#b9b7a9;font-size:9px;letter-spacing:3px;margin-top:3px}
+.top-actions{display:flex;gap:8px}.glass{border:1px solid var(--line);background:rgba(12,22,16,.62);backdrop-filter:blur(12px);border-radius:30px;padding:9px 13px;font-size:11px;letter-spacing:.6px}
+#info{position:fixed;z-index:4;left:22px;top:24%;width:min(340px,calc(100vw - 44px));pointer-events:none}
+.kicker{font-size:10px;letter-spacing:3px;color:var(--gold);font-weight:700}.name{font-family:Georgia,serif;font-size:clamp(40px,6vw,68px);line-height:.94;margin:13px 0 9px;text-shadow:0 3px 20px #000}.latin{font-family:Georgia,serif;font-style:italic;color:#d4c7a9;font-size:15px}.desc{font-size:13px;line-height:1.65;color:#d4d7cc;max-width:300px;margin:19px 0}
+.stats{display:flex;gap:9px;margin-top:18px}.stat{border-left:1px solid #b68a4d;padding-left:10px}.stat strong{display:block;font:20px Georgia,serif;color:#f1d6a4}.stat span{font-size:9px;color:#b7b9ae;letter-spacing:1px;text-transform:uppercase}
+#controls{position:fixed;z-index:6;left:22px;bottom:24px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 44px)}.action{border:1px solid var(--line);background:rgba(12,22,16,.78);backdrop-filter:blur(12px);border-radius:8px;padding:11px 15px;font-size:11px;letter-spacing:1px;text-transform:uppercase}.action.primary{background:var(--gold);color:#172016;border-color:var(--gold);font-weight:800}.action.active{border-color:var(--gold);color:var(--gold)}
+#species{position:fixed;z-index:7;right:18px;top:88px;bottom:22px;width:220px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.panel-title{font-size:9px;letter-spacing:2.5px;color:#d4bd91;padding:4px 6px 8px}
+.species-list{overflow:auto;display:flex;flex-direction:column;gap:7px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#806943 transparent}
+.species-btn{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;background:rgba(9,18,13,.72);border:1px solid rgba(235,220,180,.13);border-radius:8px;backdrop-filter:blur(10px);min-height:57px}
+.species-btn.selected{border-color:var(--gold);background:rgba(69,54,31,.72)}.species-icon{width:34px;height:34px;border-radius:6px;background:linear-gradient(145deg,#596a4b,#202d20);display:grid;place-items:center;color:#e4c48c;font:18px Georgia,serif;flex:none}.species-btn b{display:block;font-size:11px;letter-spacing:.5px}.species-btn small{display:block;color:#a9b1a4;font-size:9px;margin-top:4px}
+#loading{position:fixed;inset:0;z-index:20;background:#101913;display:grid;place-items:center;transition:opacity .6s}.loadbox{text-align:center}.loadmark{font-size:42px;color:var(--gold)}.loadtitle{font:28px Georgia,serif;letter-spacing:2px;margin:10px}.loadsub{font-size:10px;letter-spacing:2px;color:#b7b7a9}.bar{width:180px;height:2px;background:#354335;margin:22px auto;overflow:hidden}.bar i{display:block;width:40%;height:100%;background:var(--gold);animation:load 1.2s infinite}@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+#hint{position:fixed;z-index:4;bottom:27px;right:258px;color:#d5d0bd;font-size:10px;letter-spacing:1px;text-align:right;text-shadow:0 2px 8px #000;pointer-events:none}
+#toast{position:fixed;z-index:15;left:50%;top:78px;transform:translateX(-50%);background:#1e2b20;border:1px solid #a98650;padding:10px 15px;border-radius:7px;font-size:11px;display:none}
+#credit{position:fixed;z-index:4;right:22px;bottom:5px;font-size:8px;color:rgba(235,230,210,.5)}
+@media(max-width:700px){header{padding:12px}.brand b{font-size:11px}.top-actions .glass:nth-child(2){display:none}#info{top:auto;bottom:135px;left:14px;width:calc(100vw - 28px)}.name{font-size:39px;margin:7px 0}.desc{font-size:11px;line-height:1.4;margin:8px 0;max-width:230px}.stats{margin-top:9px}.stat strong{font-size:16px}#species{top:auto;bottom:84px;left:10px;right:10px;width:auto;height:76px;display:block}.panel-title{display:none}.species-list{height:76px;flex-direction:row;overflow-x:auto;overflow-y:hidden}.species-btn{min-width:132px;min-height:58px;padding:7px}.species-icon{width:28px;height:28px}.species-btn b{font-size:9px}#controls{left:12px;bottom:174px;gap:6px}.action{padding:9px 11px;font-size:9px}#hint{display:none}#credit{display:none}.name{max-width:260px}}
+</style>
+</head>
+<body>
+<div id="stage"></div><div id="shade"></div>
+<header><div class="brand"><div class="mark">✦</div><div><b>DINOSAUR WORLD</b><small>PREHISTORIC EXPLORER</small></div></div><div class="top-actions"><button class="glass" id="resetView">⟲ RESET VIEW</button><button class="glass" id="full">⛶ FULL SCREEN</button></div></header>
+<section id="info"><div class="kicker" id="era">LATE CRETACEOUS · 68–66 MILLION YEARS AGO</div><h1 class="name" id="name">TYRANNOSAURUS</h1><div class="latin" id="latin">Tyrannosaurus rex</div><p class="desc" id="desc">One of the largest land predators ever to walk the Earth. Explore its powerful build and watch its movements in a living prehistoric world.</p><div class="stats"><div class="stat"><strong id="length">12.3 m</strong><span>Length</span></div><div class="stat"><strong id="diet">Carnivore</strong><span>Diet</span></div><div class="stat"><strong id="period">Cretaceous</strong><span>Period</span></div></div></section>
+<div id="controls"><button class="action primary" data-anim="Idle">◉ IDLE</button><button class="action" data-anim="Walk">▶ WALK</button><button class="action" data-anim="Run">» RUN</button><button class="action" data-anim="Roar">♬ ROAR</button></div>
+<aside id="species"><div class="panel-title">DISCOVER THE SPECIES</div><div class="species-list" id="speciesList"></div></aside>
+<div id="hint">DRAG TO ROTATE · PINCH TO ZOOM · EXPLORE IN 3D</div><div id="credit">3D models: vinish.dev · CC BY 4.0</div><div id="toast"></div>
+<div id="loading"><div class="loadbox"><div class="loadmark">✦</div><div class="loadtitle">DINOSAUR WORLD</div><div class="loadsub">ENTERING THE PREHISTORIC AGE</div><div class="bar"><i></i></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const species=[
+{id:'trex',name:'TYRANNOSAURUS',latin:'Tyrannosaurus rex',file:'tyrannosaurus-rex.glb',era:'LATE CRETACEOUS · 68–66 MILLION YEARS AGO',desc:'A massive apex predator with powerful hind legs, a deep skull and a long balancing tail. Watch its walk, run and roar animations.',length:'12.3 m',diet:'Carnivore',period:'Cretaceous',size:1.1,icon:'T'},
+{id:'trike',name:'TRICERATOPS',latin:'Triceratops horridus',file:'triceratops.glb',era:'LATE CRETACEOUS · 68–66 MILLION YEARS AGO',desc:'A heavily built herbivore with three facial horns and a broad bony frill. Explore its powerful four-legged movement.',length:'8.5 m',diet:'Herbivore',period:'Cretaceous',size:1.05,icon:'3'},
+{id:'stego',name:'STEGOSAURUS',latin:'Stegosaurus stenops',file:'stegosaurus.glb',era:'LATE JURASSIC · 155–150 MILLION YEARS AGO',desc:'Recognized by its double row of large back plates and four defensive tail spikes. A remarkable Jurassic plant-eater.',length:'7.5 m',diet:'Herbivore',period:'Jurassic',size:1.15,icon:'S'},
+{id:'brachio',name:'BRACHIOSAURUS',latin:'Brachiosaurus altithorax',file:'brachiosaurus.glb',era:'LATE JURASSIC · 154–150 MILLION YEARS AGO',desc:'A gigantic long-necked sauropod. Its raised neck helped it reach vegetation high above the ground.',length:'21.3 m',diet:'Herbivore',period:'Jurassic',size:.48,icon:'B'},
+{id:'ankylo',name:'ANKYLOSAURUS',latin:'Ankylosaurus magniventris',file:'ankylosaurus.glb',era:'LATE CRETACEOUS · 68–66 MILLION YEARS AGO',desc:'A low, armored herbivore protected by bony plates and a heavy tail club. Built like a living fortress.',length:'7 m',diet:'Herbivore',period:'Cretaceous',size:1.2,icon:'A'},
+{id:'para',name:'PARASAUROLOPHUS',latin:'Parasaurolophus walkeri',file:'parasaurolophus.glb',era:'LATE CRETACEOUS · 76–73 MILLION YEARS AGO',desc:'A duck-billed dinosaur with a long backward-curving crest. It lived in herds near ancient waterways.',length:'9.5 m',diet:'Herbivore',period:'Cretaceous',size:1.05,icon:'P'},
+{id:'raptor',name:'VELOCIRAPTOR',latin:'Velociraptor mongoliensis',file:'velociraptor.glb',era:'LATE CRETACEOUS · 75–71 MILLION YEARS AGO',desc:'A small, feathered predator with a curved sickle claw on each foot and a long stiff tail for balance.',length:'2.2 m',diet:'Carnivore',period:'Cretaceous',size:1.35,icon:'V'},
+{id:'ptero',name:'PTERANODON',latin:'Pteranodon longiceps',file:'pteranodon.glb',era:'LATE CRETACEOUS · 86–84 MILLION YEARS AGO',desc:'A large flying reptile, not a dinosaur, with a long crest and a wingspan of more than six metres.',length:'6.2 m span',diet:'Piscivore',period:'Cretaceous',size:1.1,icon:'✧',fly:true}
+];
+let scene,camera,renderer,controls,mixer,activeModel,clock,actions={},current='trex',ground;
+const host='https://models.vinish.dev/dinosaurs/';
+const stage=document.getElementById('stage');
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2400)}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x819184);scene.fog=new THREE.FogExp2(0x819184,.012);
+ camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,500);camera.position.set(10,7,15);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,2,0);controls.minDistance=4;controls.maxDistance=32;controls.maxPolarAngle=Math.PI*.48;
+ scene.add(new THREE.HemisphereLight(0xdce8d2,0x3b3426,2.0));
+ const sun=new THREE.DirectionalLight(0xffe2b4,3.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
+ const fill=new THREE.DirectionalLight(0x8ba9b7,1.1);fill.position.set(12,8,-10);scene.add(fill);
+ buildWorld();clock=new THREE.Clock();animate();addEventListener('resize',resize);
+}
+function buildWorld(){
+ const floorGeo=new THREE.PlaneGeometry(500,500,80,80);floorGeo.rotateX(-Math.PI/2);
+ const pos=floorGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,Math.sin(x*.045)*.25+Math.cos(z*.06)*.22+Math.sin((x+z)*.025)*.35)}floorGeo.computeVertexNormals();
+ const floor=new THREE.Mesh(floorGeo,new THREE.MeshStandardMaterial({color:0x596449,roughness:1}));floor.receiveShadow=true;scene.add(floor);
+ const dirt=new THREE.Mesh(new THREE.CircleGeometry(12,64),new THREE.MeshStandardMaterial({color:0x82765a,roughness:1}));dirt.rotation.x=-Math.PI/2;dirt.position.y=.08;dirt.scale.set(1.3,1,.8);dirt.receiveShadow=true;scene.add(dirt);
+ // Layered prehistoric forest: trunks, canopy clusters, ferns and stones.
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x463b2a,roughness:1}),leafMats=[0x304d35,0x3e5c3b,0x536744,0x263e32].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+ for(let i=0;i<58;i++){const a=Math.random()*Math.PI*2,r=14+Math.random()*35,x=Math.cos(a)*r,z=Math.sin(a)*r,h=4+Math.random()*7;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22+Math.random()*.22,.45,.0+h,7),trunkMat);trunk.position.set(x,h/2,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2+Math.random()*2,1),leafMats[Math.floor(Math.random()*leafMats.length)]);crown.position.set(x+(Math.random()-.5)*2,h+1+j*.65,z+(Math.random()-.5)*2);crown.scale.y=.7;crown.castShadow=true;scene.add(crown)}}
+ const rockMat=new THREE.MeshStandardMaterial({color:0x6c6b55,roughness:1});for(let i=0;i<45;i++){const a=Math.random()*6.28,r=10+Math.random()*38;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.4+Math.random()*1.4,0),rockMat);rock.position.set(Math.cos(a)*r,.25,Math.sin(a)*r);rock.scale.y=.5+Math.random();rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock)}
+ // Fern-like foliage clusters near the clearing.
+ const fernMat=new THREE.MeshStandardMaterial({color:0x66804b,side:THREE.DoubleSide,roughness:1});for(let i=0;i<90;i++){const a=Math.random()*6.28,r=7+Math.random()*19,x=Math.cos(a)*r,z=Math.sin(a)*r;for(let k=0;k<5;k++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.13,1.5,5),fernMat);leaf.position.set(x+(Math.random()-.5)*.7,.65,z+(Math.random()-.5)*.7);leaf.rotation.z=(Math.random()-.5)*1.1;leaf.rotation.x=(Math.random()-.5)*.7;leaf.castShadow=true;scene.add(leaf)}}
+ // Distant atmospheric mountain silhouettes.
+ for(let i=0;i<12;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,12+Math.random()*15,5),new THREE.MeshStandardMaterial({color:0x53675d,roughness:1}));const a=i/12*Math.PI*2,r=70;m.position.set(Math.cos(a)*r,5,Math.sin(a)*r);m.rotation.y=Math.random();scene.add(m)}
+}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}
+function showLoading(on){document.getElementById('loading').style.opacity=on?'1':'0';document.getElementById('loading').style.pointerEvents=on?'auto':'none'}
+function fitModel(root,s){const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());root.position.x-=center.x;root.position.z-=center.z;root.position.y-=box.min.y;const max=Math.max(size.x,size.y,size.z);root.scale.setScalar((s.fly?1.0:7.2)/max*s.size);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}})}
+async function loadDino(id){
+ const d=species.find(x=>x.id===id);if(!d)return;current=id;showLoading(true);document.querySelectorAll('.species-btn').forEach(b=>b.classList.toggle('selected',b.dataset.id===id));
+ document.getElementById('name').textContent=d.name;document.getElementById('latin').textContent=d.latin;document.getElementById('era').textContent=d.era;document.getElementById('desc').textContent=d.desc;document.getElementById('length').textContent=d.length;document.getElementById('diet').textContent=d.diet;document.getElementById('period').textContent=d.period;
+ try{
+  const gltf=await new GLTFLoader().loadAsync(host+d.file);if(current!==id)return;
+  if(activeModel)scene.remove(activeModel);if(mixer){mixer.stopAllAction();mixer=null}actions={};
+  activeModel=gltf.scene;fitModel(activeModel,d);scene.add(activeModel);
+  if(gltf.animations?.length){mixer=new THREE.AnimationMixer(activeModel);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});playAnim('Idle')}
+  document.querySelectorAll('[data-anim]').forEach(b=>b.classList.toggle('active',b.dataset.anim==='Idle'));
+  controls.target.set(0,d.fly?4:2.4,0);camera.position.set(d.fly?10:10,d.fly?8:6,d.fly?17:14);controls.update();
+  showLoading(false);
+ }catch(e){console.error(e);showLoading(false);toast('No se pudo cargar el modelo 3D. Comprueba tu conexión e inténtalo otra vez.')}
+}
+function playAnim(name){if(!mixer||!actions[name]){toast('Esta animación no está disponible para este modelo.');return}Object.values(actions).forEach(a=>a.fadeOut(.18));const a=actions[name];a.reset().fadeIn(.2).play();document.querySelectorAll('[data-anim]').forEach(b=>b.classList.toggle('active',b.dataset.anim===name))}
+function makeSpecies(){const el=document.getElementById('speciesList');species.forEach(d=>{const b=document.createElement('button');b.className='species-btn'+(d.id==='trex'?' selected':'');b.dataset.id=d.id;b.innerHTML='<span class="species-icon">'+d.icon+'</span><span><b>'+d.name+'</b><small>'+d.latin+'</small></span>';b.addEventListener('click',()=>loadDino(d.id));el.appendChild(b)})}
+document.querySelectorAll('[data-anim]').forEach(b=>b.addEventListener('click',()=>playAnim(b.dataset.anim)));
+document.getElementById('resetView').onclick=()=>{controls.target.set(0,2.4,0);camera.position.set(10,7,15);controls.update()};
+document.getElementById('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+makeSpecies();init();loadDino('trex');
+</script>
+</body></html>
