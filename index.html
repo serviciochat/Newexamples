@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080d1b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SliceRobot">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>ROBOT SLICE — Neon Arcade</title>
 <style>
 :root{color-scheme:dark;--cyan:#52f4ff;--pink:#ff4f9a;--gold:#ffd166}
@@ -135,6 +142,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  drawTrail();const nowMs=performance.now();trail=trail.filter(p=>nowMs-p.t<130);
 }
 requestAnimationFrame(frame);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 function start(){objects=[];particles=[];trail=[];score=0;lives=3;spawn=.4;combo=0;playing=true;paused=false;$('score').textContent='0';$('lives').textContent='♥ ♥ ♥';$('start').classList.add('hidden');$('end').classList.add('hidden');$('paused').classList.add('hidden')}
 function finish(){if(!playing)return;playing=false;paused=false;down=false;lastScore=score;try{localStorage.setItem('robotslice-last',String(lastScore))}catch(e){}$('last').textContent=lastScore;$('finalScore').textContent=score;let msg='';if(score>best){best=score;msg='✦ ¡NUEVO RÉCORD TOTAL! ✦';try{localStorage.setItem('robotslice-best',String(best))}catch(e){}$('best').textContent=best}$('endBest').textContent=best;$('endLast').textContent=lastScore;$('recordMsg').textContent=msg;$('end').classList.remove('hidden')}
 $('play').onclick=start;$('again').onclick=start;
