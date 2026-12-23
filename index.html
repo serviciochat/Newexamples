@@ -34,6 +34,7 @@ header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justi
 <aside id="species"><div class="panel-title">DISCOVER THE SPECIES</div><div class="species-list" id="speciesList"></div></aside>
 <div id="hint">DRAG TO ROTATE · PINCH TO ZOOM · EXPLORE IN 3D</div><div id="credit">3D models: vinish.dev · CC BY 4.0</div><div id="toast"></div>
 <div id="loading"><div class="loadbox"><div class="loadmark">✦</div><div class="loadtitle">DINOSAUR WORLD</div><div class="loadsub">ENTERING THE PREHISTORIC AGE</div><div class="bar"><i></i></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -84,14 +85,14 @@ async function loadDino(id){
  const d=species.find(x=>x.id===id);if(!d)return;current=id;showLoading(true);document.querySelectorAll('.species-btn').forEach(b=>b.classList.toggle('selected',b.dataset.id===id));
  document.getElementById('name').textContent=d.name;document.getElementById('latin').textContent=d.latin;document.getElementById('era').textContent=d.era;document.getElementById('desc').textContent=d.desc;document.getElementById('length').textContent=d.length;document.getElementById('diet').textContent=d.diet;document.getElementById('period').textContent=d.period;
  try{
-  const gltf=await new GLTFLoader().loadAsync(host+d.file);if(current!==id)return;
+  const gltf=await Promise.race([new GLTFLoader().loadAsync(host+d.file),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Model load timeout')),18000))]);if(current!==id)return;
   if(activeModel)scene.remove(activeModel);if(mixer){mixer.stopAllAction();mixer=null}actions={};
   activeModel=gltf.scene;fitModel(activeModel,d);scene.add(activeModel);
   if(gltf.animations?.length){mixer=new THREE.AnimationMixer(activeModel);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});playAnim('Idle')}
   document.querySelectorAll('[data-anim]').forEach(b=>b.classList.toggle('active',b.dataset.anim==='Idle'));
   controls.target.set(0,d.fly?4:2.4,0);camera.position.set(d.fly?10:10,d.fly?8:6,d.fly?17:14);controls.update();
   showLoading(false);
- }catch(e){console.error(e);showLoading(false);toast('No se pudo cargar el modelo 3D. Comprueba tu conexión e inténtalo otra vez.')}
+ }catch(e){console.error('Dinosaur model error:',e);showLoading(false);toast('No se pudo cargar el modelo 3D. Revisa la conexión y vuelve a intentarlo.')}
 }
 function playAnim(name){if(!mixer||!actions[name]){toast('Esta animación no está disponible para este modelo.');return}Object.values(actions).forEach(a=>a.fadeOut(.18));const a=actions[name];a.reset().fadeIn(.2).play();document.querySelectorAll('[data-anim]').forEach(b=>b.classList.toggle('active',b.dataset.anim===name))}
 function makeSpecies(){const el=document.getElementById('speciesList');species.forEach(d=>{const b=document.createElement('button');b.className='species-btn'+(d.id==='trex'?' selected':'');b.dataset.id=d.id;b.innerHTML='<span class="species-icon">'+d.icon+'</span><span><b>'+d.name+'</b><small>'+d.latin+'</small></span>';b.addEventListener('click',()=>loadDino(d.id));el.appendChild(b)})}
